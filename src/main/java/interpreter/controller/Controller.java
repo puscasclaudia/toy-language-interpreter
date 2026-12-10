@@ -19,7 +19,8 @@ public class Controller {
         var stack = state.getExeStack();
         if (stack.isEmpty()) throw new StatementException("program state stack is empty");
         IStmt crtStmt = stack.pop();
-        return crtStmt.execute(state);
+        crtStmt.execute(state);
+        return state;
     }
 
     public void allStep() throws MyException {
