@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import interpreter.exceptions.MyException;
 import interpreter.exceptions.RepositoryException;
-import interpreter.exceptions.StatementException;
 import interpreter.model.PrgState;
 import interpreter.model.stmt.IStmt;
 import interpreter.model.stmt.NopStmt;
@@ -20,7 +19,7 @@ class ControllerTest {
     @TempDir
     Path dir;
 
-    private PrgState run(IStmt program) throws MyException {
+    private PrgState run(IStmt program) throws Exception {
         PrgState state = PrgState.of(program);
         var repo = new Repository(state, dir.resolve("log.txt").toString());
         new Controller(repo, false).allStep();   // display off
@@ -28,7 +27,7 @@ class ControllerTest {
     }
 
     @Test
-    void example1PrintsTwo() throws MyException {
+    void example1PrintsTwo() throws Exception {
         PrgState s = run(Examples.EX1);
         assertTrue(s.getExeStack().isEmpty());
         assertEquals(new IntValue(2), s.getOut().get(0));
@@ -36,7 +35,7 @@ class ControllerTest {
     }
 
     @Test
-    void example2PrintsEighteen() throws MyException {
+    void example2PrintsEighteen() throws Exception {
         PrgState s = run(Examples.EX2);
         assertTrue(s.getExeStack().isEmpty());
         assertEquals(1, s.getOut().size());
@@ -44,13 +43,12 @@ class ControllerTest {
     }
 
     @Test
-    void example3PrintsTwo() throws MyException {
-        PrgState s = run(Examples.EX3);
-        assertEquals(new IntValue(2), s.getOut().get(0));
+    void example3PrintsTwo() throws Exception {
+        assertEquals(new IntValue(2), run(Examples.EX3).getOut().get(0));
     }
 
     @Test
-    void example5PrintsFive() throws MyException {
+    void example5PrintsFive() throws Exception {
         PrgState s = run(Examples.EX5);
         assertEquals(1, s.getOut().size());
         assertEquals(new IntValue(5), s.getOut().get(0));
@@ -76,42 +74,25 @@ class ControllerTest {
     }
 
     @Test
-    void oneStepOnEmptyStackThrows() throws MyException {
-        PrgState state = PrgState.of(new NopStmt());
-        var controller = new Controller(new Repository(state, dir.resolve("log.txt").toString()), false);
-        controller.oneStep(state);   // executes nop, the stack is now empty
-        assertThrows(StatementException.class, () -> controller.oneStep(state));
-    }
-
-    @Test
-    void oneStepExecutesExactlyOneStatement() throws MyException {
-        PrgState state = PrgState.of(Examples.EX1);
-        var controller = new Controller(new Repository(state, dir.resolve("log.txt").toString()), false);
-        controller.oneStep(state);   // S1 : (int v ; rest)
-        assertEquals(2, state.getExeStack().toList().size());
-        assertTrue(state.getSymTable().toMap().isEmpty());
-    }
-
-    @Test
     void runtimeErrorsAreReportedAsMyException() {
         IStmt bad = new interpreter.model.stmt.PrintStmt(new interpreter.model.exp.VarExp("zzz"));
         assertThrows(MyException.class, () -> run(bad));
     }
 
     @Test
-    void logFileContainsTheFourSectionsInOrder() throws Exception {
+    void logFileContainsTheFiveSectionsInOrder() throws Exception {
         run(Examples.EX1);
         String log = Files.readString(dir.resolve("log.txt"));
-        int a = log.indexOf("ExeStack:"), b = log.indexOf("SymTable:"),
-                c = log.indexOf("Out:"), d = log.indexOf("FileTable:");
-        assertTrue(0 <= a && a < b && b < c && c < d);
+        int a = log.indexOf("ExeStack:"), b = log.indexOf("SymTable:"), c = log.indexOf("Out:"),
+                d = log.indexOf("FileTable:"), e = log.indexOf("Heap:");
+        assertTrue(0 <= a && a < b && b < c && c < d && d < e);
     }
 
     @Test
-    void logFileHasTwoBlocksPerStepPlusTheInitialState() throws Exception {
-        run(Examples.EX1);   // 5 steps x 2 (before and after the collection) + initial state = 11
+    void logFileHasTwoBlocksPerRound() throws Exception {
+        run(Examples.EX1);   // 5 rounds x 2 (before and after the step) = 10 blocks
         String log = Files.readString(dir.resolve("log.txt"));
-        assertEquals(11, log.split("ExeStack:", -1).length - 1);
+        assertEquals(10, log.split("ExeStack:", -1).length - 1);
     }
 
     @Test

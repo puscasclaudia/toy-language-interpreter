@@ -1,7 +1,7 @@
 package interpreter.controller;
 
 import static org.junit.jupiter.api.Assertions.*;
-
+import interpreter.model.stmt.NopStmt;
 import interpreter.exceptions.MyException;
 import interpreter.model.PrgState;
 import interpreter.model.exp.ValueExp;
@@ -29,7 +29,7 @@ class ControllerHeapTest {
 
     private static final RefType REF_INT = new RefType(new IntType());
 
-    private PrgState run(IStmt program) throws MyException {
+    private PrgState run(IStmt program) throws Exception {
         PrgState state = PrgState.of(program);
         var repo = new Repository(state, dir.resolve("log.txt").toString());
         new Controller(repo, false).allStep();
@@ -37,7 +37,7 @@ class ControllerHeapTest {
     }
 
     @Test
-    void example6() throws MyException {
+    void example6() throws Exception {
         PrgState s = run(Examples.EX6);
         assertEquals(Map.<Integer, IValue>of(1, new IntValue(20), 2, new RefValue(1, new IntType())),
                 s.getHeap().getContent());
@@ -48,49 +48,50 @@ class ControllerHeapTest {
     }
 
     @Test
-    void example7() throws MyException {
+    void example7() throws Exception {
         PrgState s = run(Examples.EX7);
         assertEquals(List.of(new IntValue(20), new IntValue(25)), s.getOut().toList());
         assertEquals(2, s.getHeap().getContent().size());
     }
 
     @Test
-    void example8() throws MyException {
+    void example8() throws Exception {
         PrgState s = run(Examples.EX8);
         assertEquals(Map.<Integer, IValue>of(1, new IntValue(30)), s.getHeap().getContent());
         assertEquals(List.of(new IntValue(20), new IntValue(35)), s.getOut().toList());
     }
 
     @Test
-    void example9PrintsTwentyWithTheSafeCollector() throws MyException {
+    void example9PrintsTwentyWithTheSafeCollector() throws Exception {
         PrgState s = run(Examples.EX9);
         assertEquals(List.of(new IntValue(20)), s.getOut().toList());
         assertEquals(3, s.getHeap().getContent().size());   // location 1 survived
     }
 
     @Test
-    void example10CountsDown() throws MyException {
+    void example10CountsDown() throws Exception {
         PrgState s = run(Examples.EX10);
         assertEquals(List.of(new IntValue(4), new IntValue(3), new IntValue(2),
                 new IntValue(1), new IntValue(0)), s.getOut().toList());
     }
 
-    @Test
-    void unreachableLocationIsRemovedAfterTheStepThatDroppedIt() throws Exception {
-        // Ref int v; new(v, 20); new(v, 30)  -> location 1 is garbage afterwards
-        IStmt p = new CompStmt(new VarDeclStmt("v", REF_INT),
-                new CompStmt(new NewStmt("v", new ValueExp(new IntValue(20))),
-                        new NewStmt("v", new ValueExp(new IntValue(30)))));
-        PrgState s = run(p);
-        assertEquals(Map.<Integer, IValue>of(2, new IntValue(30)), s.getHeap().getContent());
-        String log = Files.readString(dir.resolve("log.txt"));
-        assertTrue(log.contains("1 --> 20\n2 --> 30\n"));   // logged before the collection
-    }
 
     @Test
     void logHasTheHeapSectionAfterTheFileTable() throws Exception {
         run(Examples.EX6);
         String log = Files.readString(dir.resolve("log.txt"));
         assertTrue(log.indexOf("FileTable:") < log.indexOf("Heap:"));
+    }
+    @Test
+    void unreachableLocationIsRemovedAtTheStartOfTheNextRound() throws Exception {
+
+        IStmt p = new CompStmt(new VarDeclStmt("v", REF_INT),
+                new CompStmt(new NewStmt("v", new ValueExp(new IntValue(20))),
+                        new CompStmt(new NewStmt("v", new ValueExp(new IntValue(30))),
+                                new NopStmt())));
+        PrgState s = run(p);
+        assertEquals(Map.<Integer, IValue>of(2, new IntValue(30)), s.getHeap().getContent());
+        String log = Files.readString(dir.resolve("log.txt"));
+        assertTrue(log.contains("1 --> 20\n2 --> 30\n"));
     }
 }
