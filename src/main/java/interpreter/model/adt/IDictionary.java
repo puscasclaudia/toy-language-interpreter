@@ -4,6 +4,7 @@ import interpreter.exceptions.ADTException;
 import java.util.Map;
 
 public interface IDictionary<K, V> {
+    IDictionary<K, V> copy();
     boolean isDefined(K key);
     V lookup(K key) throws ADTException;
     void put(K key, V value);
