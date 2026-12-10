@@ -16,10 +16,7 @@ public class Controller {
     }
 
     public PrgState oneStep(PrgState state) throws MyException {
-        var stack = state.getExeStack();
-        if (stack.isEmpty()) throw new StatementException("program state stack is empty");
-        IStmt crtStmt = stack.pop();
-        crtStmt.execute(state);
+        state.oneStep();
         return state;
     }
 
