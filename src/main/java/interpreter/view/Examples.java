@@ -106,4 +106,18 @@ public final class Examples {
                                     new AssignStmt("v", new ArithExp(ArithOp.SUB,
                                             new VarExp("v"), num(1))))),
                             new PrintStmt(new VarExp("v")))));
+    // Ex11: int v; Ref int a; v = 10; new(a, 22);
+//       fork(wH(a, 30); v = 32; print(v); print(rH(a))); print(v); print(rH(a))
+    public static final IStmt EX11 = new CompStmt(new VarDeclStmt("v", new IntType()),
+            new CompStmt(new VarDeclStmt("a", REF_INT),
+                    new CompStmt(new AssignStmt("v", num(10)),
+                            new CompStmt(new NewStmt("a", num(22)),
+                                    new CompStmt(new ForkStmt(
+                                            new CompStmt(new WriteHeapStmt("a", num(30)),
+                                                    new CompStmt(new AssignStmt("v", num(32)),
+                                                            new CompStmt(new PrintStmt(new VarExp("v")),
+                                                                    new PrintStmt(new ReadHeapExp(new VarExp("a"))))))),
+                                            new CompStmt(new PrintStmt(new VarExp("v")),
+                                                    new PrintStmt(new ReadHeapExp(new VarExp("a")))))))));
 }
+

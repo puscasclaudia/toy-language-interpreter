@@ -45,7 +45,13 @@ class ExamplesTest {
     }
 
     @Test
+    void example11StartsAForkedThread() {
+        assertTrue(Examples.EX11.toString().contains("fork((wH(a, 30); (v = 32; (print(v); print(rH(a))))))"));
+    }
+
+    @Test
     void example10ContainsTheWhileLoop() {
         assertTrue(Examples.EX10.toString().contains("(while ((v > 0))"));
     }
 }
+
